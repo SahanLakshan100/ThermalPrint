@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Store Receipt Printer</title>
+<style>
+:root{--bg:#eef0f6;--card:#fff;--tx:#1b2033;--mut:#6b7392;--bd:#e1e4ee;--in:#f6f7fb;--ac:#4f46e5;--ac2:#7c3aed;--ok:#10b981;--dn:#ef4444;--sh:0 1px 2px #1b20330d,0 6px 20px #1b203310;--pv:#dfe3ef}
+@media (prefers-color-scheme:dark){:root{--bg:#0f111a;--card:#191c29;--tx:#e9ebf5;--mut:#9aa1bd;--bd:#2a2e42;--in:#212536;--ac:#818cf8;--ac2:#a78bfa;--sh:0 1px 2px #0006,0 6px 20px #0004;--pv:#141724}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+.top{background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff;padding:16px 20px;box-shadow:0 4px 18px #4f46e540}
+.top div{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px}
+.top b{font-size:18px;letter-spacing:.2px}.top span{opacity:.85;font-size:13px}
+.logo{width:38px;height:38px;border-radius:10px;background:#ffffff26;display:grid;place-items:center;font-size:20px}
+.app{display:grid;grid-template-columns:minmax(340px,500px) 1fr;gap:20px;padding:20px;max-width:1180px;margin:auto}
+@media(max-width:820px){.app{grid-template-columns:1fr;padding:12px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
+h2{font-size:14px;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 i{font-style:normal;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--ac) 14%,transparent);display:grid;place-items:center;font-size:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--bd);border-radius:9px;background:var(--in);color:var(--tx);font:inherit;transition:.15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent);background:var(--card)}
+input[type=file]{padding:6px;font-size:12px}
+textarea{resize:vertical;min-height:56px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{padding:9px 14px;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit;font-weight:600;transition:.15s}
+button:hover{border-color:var(--ac);color:var(--ac);transform:translateY(-1px)}
+button.pri{background:linear-gradient(120deg,var(--ac),var(--ac2));border:0;color:#fff;font-size:16px;box-shadow:0 6px 16px #4f46e550}
+button.pri:hover{color:#fff;filter:brightness(1.08)}
+button.sm{padding:5px 10px;font-size:12px}
+button.x{padding:0;width:34px;height:36px;color:var(--dn);font-size:13px}
+button.x:hover{background:var(--dn);border-color:var(--dn);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.item{display:grid;grid-template-columns:1fr 56px 84px 34px;gap:6px;margin-bottom:7px}
+.ih{display:grid;grid-template-columns:1fr 56px 84px 34px;gap:6px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.prev{position:sticky;top:16px;align-self:start;text-align:center}
+.paper{background:var(--pv);border-radius:14px;padding:22px 12px 26px;margin-top:14px;border:1px solid var(--bd)}
+.cap{font-size:12px;color:var(--mut);margin-bottom:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#receipt{position:relative;background:#fff;color:#000;margin:0 auto;padding:14px 10px 18px;font:13px/1.4 "Courier New",monospace;text-align:left;box-shadow:0 10px 30px #0003;width:80mm}
+#receipt::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;background:conic-gradient(from -45deg at bottom,#0000,#fff 1deg 89deg,#0000 90deg) 50%/12px 100%}
+#receipt.w58{width:58mm;font-size:11px}
+#receipt .c{text-align:center}#receipt .b{font-weight:700}#receipt .lg{font-size:1.25em}
+#receipt .r{display:flex;justify-content:space-between;gap:6px}
+#receipt .r span:first-child{flex:1;word-break:break-word}
+#receipt hr{border:0;border-top:1px dashed #000;margin:7px 0}
+#receipt img{max-width:70%;max-height:90px;display:block;margin:0 auto 5px;filter:grayscale(1) contrast(1.6)}
+#receipt .pre{white-space:pre-wrap}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:500}.chk input{width:auto}
+.note{color:var(--mut);font-size:12px;margin:10px 0 0}
+@media print{
+ body{background:#fff}.app>div:first-child,.noprint{display:none!important}
+ .app{display:block;padding:0;max-width:none}.prev{position:static}
+ .paper{background:none;border:0;padding:0;margin:0}
+ #receipt{box-shadow:none;margin:0}#receipt::after{display:none}
+}
+</style>
+<style id="pg"></style>
+</head>
+<body>
+<header class="top noprint"><div><div class="logo">🧾</div><div style="display:block"><b>Receipt Printer</b><br><span>One page for all your stores</span></div></div></header>
+<div class="app">
+ <div>
+  <div class="card">
+   <h2><i>🏬</i>Select store</h2>
+   <select id="storeSel"></select>
+   <div class="bar">
+    <button id="addStore">＋ New store</button>
+    <button id="dupStore">Duplicate</button>
+    <button id="delStore">Delete</button>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2><i>✏️</i>Store details</h2>
+   <label>Store name</label><input data-s="name">
+   <label>Logo / store image</label>
+   <div class="row"><input type="file" id="logoFile" accept="image/*"><button id="logoClr" style="flex:0 0 auto">Remove</button></div>
+   <label>Address (multiple lines)</label><textarea data-s="address"></textarea>
+   <label>Phone</label><input data-s="phone">
+   <label>Extra text (e.g. WiFi, website)</label><textarea data-s="extra"></textarea>
+   <label>Footer message</label><textarea data-s="footer"></textarea>
+   <div class="row">
+    <div><label>Tax %</label><input type="number" step="0.001" data-s="tax"></div>
+    <div><label>Currency</label><input data-s="cur"></div>
+    <div><label>Paper</label><select data-s="width"><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2><i>📋</i>Receipt info</h2>
+   <div class="row">
+    <div><label>Order #</label><input data-s="order"></div>
+    <div><label>Cashier</label><input data-s="cashier"></div>
+   </div>
+   <div class="row">
+    <div><label>Date</label><input type="date" data-s="date"></div>
+    <div><label>Time</label><input type="time" data-s="time"></div>
+   </div>
+   <div class="bar"><button id="nowBtn" class="sm">Use current date/time</button></div>
+   <div class="row">
+    <div><label>Payment</label><input data-s="pay" placeholder="VISA / CASH"></div>
+    <div><label>Card last 4</label><input data-s="last4" maxlength="4"></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2><i>🛒</i>Items</h2>
+   <div class="ih"><span>Item</span><span>Qty</span><span>Price</span><span></span></div><div id="items"></div>
+   <button id="addItem">+ Add item</button>
+  </div>
+
+  <div class="card">
+   <h2><i>💾</i>Backup</h2>
+   <div class="bar">
+    <button id="exp">Export all stores</button>
+    <button id="imp">Import</button>
+    <input type="file" id="impFile" accept=".json" hidden>
+   </div>
+   <p class="note">Everything saves automatically in this browser. Use Export to back up or move to another computer.</p>
+  </div>
+ </div>
+
+ <div class="prev">
+  <div class="card noprint">
+   <button class="pri" id="printBtn" style="width:100%;padding:13px">🖨 Print receipt</button>
+   <label class="chk"><input type="checkbox" id="autoInc" checked> Add +1 to order # after printing</label>
+  </div>
+  <div class="paper"><div class="cap noprint">Live preview</div><div id="receipt"></div></div>
+ </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), KEY='receiptPrinter.v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nowDT=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return{date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,time:`${p(d.getHours())}:${p(d.getMinutes())}`}};
+const mkStore=(name='New Store')=>({id:uid(),name,logo:'',address:'123 Main Street\nCity, ST 12345',phone:'',extra:'',footer:'Thank you! See you again!',tax:0,cur:'Rs.',width:'80',order:'1',cashier:'',pay:'CASH',last4:'',...nowDT(),items:[{n:'Item',q:1,p:1}]});
+
+let D;
+try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!D.stores||!D.stores.length){
+ const s=mkStore('MORNING BREW COFFEE');
+ Object.assign(s,{tax:0,address:'245 Bleecker Street\nNew York, NY 10014',phone:'(212) 555-0312',extra:'WiFi: MorningBrew_Guest\nPassword: coffeelovr',footer:'Thank you! See you tomorrow!',order:'247',cashier:'Emma',pay:'VISA',last4:'5192',
+ items:[{n:'Oat Milk Latte (Lg) +Shot +Vanilla',q:1,p:7.5},{n:'Cold Brew (Med)',q:1,p:4.5},{n:'Almond Croissant',q:1,p:4.25},{n:'Blueberry Muffin',q:1,p:3.75}]});
+ D={cur:s.id,stores:[s]};
+}
+const S=()=>D.stores.find(s=>s.id===D.cur)||D.stores[0];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+
+function renderStoreSel(){
+ $('#storeSel').innerHTML=D.stores.map(s=>`<option value="${s.id}" ${s.id===S().id?'selected':''}>${esc(s.name||'(no name)')}</option>`).join('');
+}
+function renderFields(){
+ const s=S();
+ document.querySelectorAll('[data-s]').forEach(el=>el.value=s[el.dataset.s]??'');
+ renderItems();
+}
+function renderItems(){
+ const s=S();
+ $('#items').innerHTML=s.items.map((it,i)=>`<div class="item">
+  <input data-i="${i}" data-k="n" value="${esc(it.n)}" placeholder="Item name">
+  <input data-i="${i}" data-k="q" type="number" min="1" step="1" value="${it.q}" title="Qty">
+  <input data-i="${i}" data-k="p" type="number" step="0.01" value="${it.p}" title="Unit price">
+  <button class="x" data-del="${i}">✕</button></div>`).join('');
+}
+function renderReceipt(){
+ const s=S(), cur=s.cur||'', m=n=>cur+(cur.length>1?' ':'')+(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const sub=s.items.reduce((a,i)=>a+(+i.q||0)*(+i.p||0),0);
+ const tax=Math.round(sub*(+s.tax||0))/100, tot=sub+tax;
+ const [y,mo,d]=(s.date||'').split('-'), [hh,mm]=(s.time||'').split(':');
+ const h12=hh?((+hh%12)||12):'', ap=hh?(+hh>=12?'PM':'AM'):'';
+ const dateStr=y?`${mo}/${d}/${y}`:'', timeStr=hh?`${h12}:${mm} ${ap}`:'';
+ const R=(a,b,cls='')=>`<div class="r ${cls}"><span>${a}</span><span>${b}</span></div>`;
+ const el=$('#receipt');
+ el.className=s.width==='58'?'w58':'';
+ el.innerHTML=
+  (s.logo?`<img src="${s.logo}" alt="">`:'')+
+  `<div class="c b lg">${esc(s.name)}</div>`+
+  `<div class="c pre">${esc(s.address)}${s.phone?'\n'+esc(s.phone):''}</div><hr>`+
+  R(`Order #: ${esc(s.order)}`,s.cashier?`Cashier: ${esc(s.cashier)}`:'')+
+  R(`DATE: ${dateStr}`,`TIME: ${timeStr}`)+'<hr>'+
+  s.items.map(i=>R((+i.q>1?`${esc(i.q)} x `:'')+esc(i.n),m((+i.q||0)*(+i.p||0)))).join('')+'<hr>'+
+  R('SUBTOTAL',m(sub))+R(`TAX (${+s.tax||0}%)`,m(tax))+'<hr>'+
+  R('TOTAL',m(tot),'b lg')+'<hr>'+
+  (s.pay?R('PAYMENT',esc(s.pay))+(s.last4?R('CARD #','****'+esc(s.last4)):'')+R('AMOUNT',m(tot)):'')+
+  (s.extra?`<br><div class="c pre">${esc(s.extra)}</div>`:'')+
+  (s.footer?`<br><div class="c pre">${esc(s.footer)}</div>`:'')+'<br>';
+ $('#pg').textContent=`@media print{@page{size:${s.width}mm auto;margin:0}#receipt{width:${s.width}mm}}`;
+}
+const all=()=>{save();renderReceipt()};
+
+document.addEventListener('input',e=>{
+ const t=e.target,s=S();
+ if(t.dataset.s){s[t.dataset.s]=t.value;if(t.dataset.s==='name')renderStoreSel();all()}
+ else if(t.dataset.k){s.items[+t.dataset.i][t.dataset.k]=t.dataset.k==='n'?t.value:+t.value;all()}
+});
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.dataset.del!==undefined){S().items.splice(+t.dataset.del,1);renderItems();all()}
+});
+$('#addItem').onclick=()=>{S().items.push({n:'',q:1,p:0});renderItems();all()};
+$('#storeSel').onchange=e=>{D.cur=e.target.value;renderFields();all()};
+$('#addStore').onclick=()=>{const s=mkStore();D.stores.push(s);D.cur=s.id;renderStoreSel();renderFields();all()};
+$('#dupStore').onclick=()=>{const s=JSON.parse(JSON.stringify(S()));s.id=uid();s.name+=' (copy)';D.stores.push(s);D.cur=s.id;renderStoreSel();renderFields();all()};
+$('#delStore').onclick=()=>{
+ if(D.stores.length<2)return alert('You need at least one store.');
+ if(!confirm('Delete store "'+S().name+'"?'))return;
+ D.stores=D.stores.filter(s=>s.id!==D.cur);D.cur=D.stores[0].id;renderStoreSel();renderFields();all()};
+$('#nowBtn').onclick=()=>{Object.assign(S(),nowDT());renderFields();all()};
+$('#logoClr').onclick=()=>{S().logo='';$('#logoFile').value='';all()};
+$('#logoFile').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{const img=new Image();img.onload=()=>{
+  const sc=Math.min(1,400/img.width),c=document.createElement('canvas');
+  c.width=img.width*sc;c.height=img.height*sc;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  S().logo=c.toDataURL('image/png');all()};img.src=r.result};
+ r.readAsDataURL(f)};
+let printed=false;
+function bump(){
+ if(printed||!$('#autoInc').checked)return;printed=true;
+ const s=S(),m=String(s.order).match(/^(.*?)(\d+)$/);
+ if(m){s.order=m[1]+String(+m[2]+1).padStart(m[2].length,'0');renderFields();all()}
+}
+$('#printBtn').onclick=()=>{
+ const s=S(),w=+s.width,fs=w===58?11:13;
+ renderReceipt();
+ const body=$('#receipt').innerHTML;
+ const css=`@page{size:${w}mm auto;margin:0}
+ html,body{margin:0;padding:0;background:#fff}
+ body{width:${w}mm;padding:2mm ${w===58?2:3}mm 8mm;font:700 ${fs}px/1.35 "Courier New",monospace;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .c{text-align:center}.b{font-weight:900}.lg{font-size:1.25em}
+ .r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1;word-break:break-word}
+ hr{border:0;border-top:1px dashed #000;margin:7px 0}
+ img{max-width:70%;max-height:90px;display:block;margin:0 auto 5px;filter:grayscale(1) contrast(2)}
+ .pre{white-space:pre-wrap}`;
+ let f=$('#pf');if(f)f.remove();
+ f=document.createElement('iframe');f.id='pf';
+ f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+ document.body.appendChild(f);
+ const d=f.contentWindow.document;
+ d.open();d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt</title><style>${css}</style></head><body>${body}</body></html>`);d.close();
+ printed=false;
+ f.contentWindow.onafterprint=bump;
+ const go=()=>{f.contentWindow.focus();f.contentWindow.print()};
+ const im=d.querySelector('img');
+ if(im&&!im.complete)im.onload=go;else setTimeout(go,150);
+};
+$('#exp').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));
+ a.download='receipt-stores.json';a.click()};
+$('#imp').onclick=()=>$('#impFile').click();
+$('#impFile').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.stores||!j.stores.length)throw 0;D=j;if(!D.cur)D.cur=D.stores[0].id;renderStoreSel();renderFields();all()}catch(_){alert('Invalid file')}};
+ r.readAsText(f)};
+
+renderStoreSel();renderFields();renderReceipt();
+</script>
+</body>
+</html>
